@@ -229,10 +229,10 @@ export function ReservationForm() {
 
                     <div className="p-5 bg-black/40 rounded-xl border border-amber-400/50">
                       <pre className="text-amber-100 text-sm whitespace-pre-wrap font-mono leading-relaxed">
-{`IBAN:       FR76 1234 5678 9012 3456 7890 123
-BIC/SWIFT:  BNPAFRPPXXX
-Bank:       Banque Populaire
-Account holder: Luna Belly Dance Studio
+{`RIB: 230 450 5318163211017700 44
+
+Bank:       CIH 
+Account holder: Luna
 Reference:  Please include your full name + reservation date`}
                       </pre>
                     </div>
