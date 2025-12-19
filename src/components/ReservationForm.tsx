@@ -1,106 +1,83 @@
-import { useState } from 'react';
-import { Calendar, Mail, Phone, User, MessageSquare, Download, CreditCard, Building2 } from 'lucide-react';
+import { useState } from "react";
+import {
+  Calendar,
+  Mail,
+  Phone,
+  User,
+  MessageSquare,
+  CreditCard,
+  Building2,
+} from "lucide-react";
+import { supabase } from "../lib/supabase"; // Assure-toi que le chemin est correct
 
 export function ReservationForm() {
   const [formData, setFormData] = useState({
-    first_name: '',
-    last_name: '',
-    email: '',
-    phone: '',
-    preferred_date: '',
-    message: '',
+    first_name: "",
+    last_name: "",
+    email: "",
+    phone: "",
+    preferred_date: "",
+    message: "",
     advance_payment: false,
   });
   const [loading, setLoading] = useState(false);
   const [success, setSuccess] = useState(false);
-  const [error, setError] = useState('');
+  const [error, setError] = useState("");
 
   const handleChange = (
     e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>
   ) => {
-    const { name, value, type, checked } = e.target as HTMLInputElement;
+    const { name, value, type } = e.target as HTMLInputElement;
+    const checked = (e.target as HTMLInputElement).checked;
+
     setFormData({
       ...formData,
-      [name]: type === 'checkbox' ? checked : value,
+      [name]: type === "checkbox" ? checked : value,
     });
   };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setLoading(true);
-    setError('');
+    setError("");
     setSuccess(false);
 
     try {
-      const existing = localStorage.getItem('luna_reservations');
-      const reservations = existing ? JSON.parse(existing) : [];
+      // ENVOI VERS SUPABASE SQL
+      const { error: supabaseError } = await supabase
+        .from("reservations")
+        .insert([
+          {
+            full_name: `${formData.first_name} ${formData.last_name}`.trim(),
+            email: formData.email,
+            phone: formData.phone,
+            preferred_date: formData.preferred_date,
+            wants_advance: formData.advance_payment,
+            message: formData.message,
+          },
+        ]);
 
-      const newReservation = {
-        ...formData,
-        full_name: `${formData.first_name} ${formData.last_name}`.trim(),
-        wants_advance: formData.advance_payment,
-        id: Date.now(),
-        submittedAt: new Date().toISOString(),
-      };
-
-      reservations.push(newReservation);
-      localStorage.setItem('luna_reservations', JSON.stringify(reservations));
+      if (supabaseError) throw supabaseError;
 
       setSuccess(true);
+      // Réinitialisation du formulaire
       setFormData({
-        first_name: '',
-        last_name: '',
-        email: '',
-        phone: '',
-        preferred_date: '',
-        message: '',
+        first_name: "",
+        last_name: "",
+        email: "",
+        phone: "",
+        preferred_date: "",
+        message: "",
         advance_payment: false,
       });
-    } catch (err) {
-      setError('Failed to save reservation. Try again.');
+    } catch (err: any) {
+      setError(
+        "Failed to save reservation: " + (err.message || "Server error")
+      );
       console.error(err);
     } finally {
       setLoading(false);
     }
-  };
-
-  const downloadExcel = async () => {
-    const rawData = localStorage.getItem('luna_reservations');
-    if (!rawData || rawData === '[]') {
-      alert('No reservations to download yet!');
-      return;
-    }
-
-    const reservations = JSON.parse(rawData);
-
-    const { utils, writeFile } = await import('xlsx');
-
-    const worksheetData = reservations.map((res: any) => ({
-      Name: res.full_name || `${res.first_name} ${res.last_name}`,
-      Email: res.email,
-      Phone: res.phone,
-      'Preferred Date': res.preferred_date,
-      'Wants Advance Payment': res.wants_advance ? 'Yes' : 'No',
-      Message: res.message || '-',
-      Submitted: new Date(res.submittedAt).toLocaleString(),
-    }));
-
-    const ws = utils.json_to_sheet(worksheetData);
-    const wb = utils.book_new();
-    utils.book_append_sheet(wb, ws, 'Reservations');
-
-    ws['!cols'] = [
-      { wch: 30 },
-      { wch: 30 },
-      { wch: 20 },
-      { wch: 15 },
-      { wch: 20 },
-      { wch: 50 },
-      { wch: 22 },
-    ];
-
-    const fileName = `luna_reservations_${new Date().toISOString().slice(0, 10)}.xlsx`;
-    writeFile(wb, fileName);
   };
 
   return (
@@ -201,7 +178,7 @@ export function ReservationForm() {
                   value={formData.preferred_date}
                   onChange={handleChange}
                   required
-                  min={new Date().toISOString().split('T')[0]}
+                  min={new Date().toISOString().split("T")[0]}
                   className="w-full px-6 py-4 bg-white/10 border border-white/20 rounded-xl text-white focus:ring-4 focus:ring-amber-500/50 focus:border-amber-500 outline-none transition-all"
                 />
               </div>
@@ -216,8 +193,8 @@ export function ReservationForm() {
                     onChange={handleChange}
                     className="w-6 h-6 text-amber-500 rounded focus:ring-amber-500 mr-4"
                   />
-                  <CreditCard className="w-7 h-7 mr-3 text-amber-300" />
-                  I would like to pay an advance/deposit now
+                  <CreditCard className="w-7 h-7 mr-3 text-amber-300" />I would
+                  like to pay an advance/deposit now
                 </label>
 
                 {formData.advance_payment && (
@@ -229,16 +206,18 @@ export function ReservationForm() {
 
                     <div className="p-5 bg-black/40 rounded-xl border border-amber-400/50">
                       <pre className="text-amber-100 text-sm whitespace-pre-wrap font-mono leading-relaxed">
-{`RIB: 230 450 5318163211017700 44
+                        {`RIB: 230 450 5318163211017700 44
 
-Bank:       CIH 
+Bank: CIH 
 Account holder: Luna
-Reference:  Please include your full name + reservation date`}
+Reference: Please include your full name + reservation date`}
                       </pre>
                     </div>
 
                     <p className="text-sm text-amber-200/80">
-                      <strong>Important:</strong> After making the transfer, we will confirm your spot as soon as we receive the payment. Thank you!
+                      <strong>Important:</strong> After making the transfer, we
+                      will confirm your spot as soon as we receive the payment.
+                      Thank you!
                     </p>
                   </div>
                 )}
@@ -266,13 +245,14 @@ Reference:  Please include your full name + reservation date`}
                 disabled={loading}
                 className="w-full py-5 bg-gradient-to-r from-amber-600 to-orange-600 hover:from-amber-500 hover:to-orange-500 text-white text-xl font-semibold rounded-xl shadow-2xl hover:shadow-amber-500/50 transform hover:scale-[1.02] transition-all duration-300 disabled:opacity-70"
               >
-                {loading ? 'Saving Reservation...' : 'Reserve Your Spot'}
+                {loading ? "Sending to Database..." : "Reserve Your Spot"}
               </button>
 
-              {/* === NOTIFICATIONS EN BAS === */}
+              {/* NOTIFICATIONS */}
               {success && (
                 <div className="mt-8 p-6 bg-amber-500/20 border border-amber-400/50 rounded-2xl text-amber-200 text-center font-medium text-lg">
-                  ✨ Your reservation has been saved successfully! We will contact you soon. ✨
+                  ✨ Your reservation has been saved successfully in our system!
+                  ✨
                 </div>
               )}
 
@@ -282,20 +262,6 @@ Reference:  Please include your full name + reservation date`}
                 </div>
               )}
             </form>
-
-            {/* Download Excel Button */}
-            {/* <div className="mt-12 pt-8 border-t border-white/10 text-center">
-              <button
-                onClick={downloadExcel}
-                className="inline-flex items-center gap-3 px-8 py-4 bg-gradient-to-r from-amber-700 to-purple-700 text-white rounded-xl font-semibold hover:from-amber-600 hover:to-purple-600 shadow-lg hover:shadow-xl transform hover:scale-105 transition-all duration-300"
-              >
-                <Download className="w-5 h-5" />
-                Download All Reservations (Excel)
-              </button>
-              <p className="text-gray-400 text-sm mt-4">
-                Data saved locally in your browser
-              </p>
-            </div> */}
           </div>
         </div>
       </div>
