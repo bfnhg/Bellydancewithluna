@@ -10,8 +10,8 @@ export default function AdminDashboard() {
   const [reservations, setReservations] = useState<any[]>([]);
   const [loading, setLoading] = useState(false);
 
-  const ADMIN_EMAIL = "test@test";
-  const ADMIN_PASSWORD = "test";
+  const ADMIN_EMAIL = "luna@lunas.com";
+  const ADMIN_PASSWORD = "LunaAdmin2026";
 
   const fetchReservations = async () => {
     setLoading(true);
@@ -71,7 +71,7 @@ export default function AdminDashboard() {
     const { utils, writeFile } = await import("xlsx");
 
     const worksheetData = reservations.map((res: any) => ({
-      Nom: res.full_name,
+      Nom: res.name,
       Email: res.email,
       Téléphone: res.phone,
       "Date souhaitée": res.preferred_date || "-",
@@ -219,7 +219,7 @@ export default function AdminDashboard() {
                         className="hover:bg-white/5 transition-colors"
                       >
                         <td className="py-4 px-2 font-medium">
-                          {res.full_name}
+                          {res.full_name || res.name} {/* Affichage du nom complet ou du nom */}
                         </td>
                         <td className="py-4 px-2 text-amber-100/70">
                           {res.email}

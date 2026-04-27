@@ -48,7 +48,7 @@ export function ReservationForm() {
         .from("reservations")
         .insert([
           {
-            full_name: `${formData.first_name} ${formData.last_name}`.trim(),
+            name: `${formData.first_name} ${formData.last_name}`.trim(),
             email: formData.email,
             phone: formData.phone,
             preferred_date: formData.preferred_date,
